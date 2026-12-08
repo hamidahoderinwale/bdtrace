@@ -28,6 +28,8 @@ import sqlite3
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+
+from analysis.ingest.shell import event_type as shell_event_type
 from typing import Any
 
 EVENT_TYPES = {"prompt", "edit", "read", "search", "run", "test", "other"}
@@ -63,21 +65,15 @@ READ_MARKERS = ("cat ", "head ", "tail ", "less ")
 
 
 def classify_command(command: str) -> str:
+    """Event type of a shell command: test if it runs a test suite, otherwise what the multi-label shell parser says
+    the command mainly did (edit > run > read > search; analysis/ingest/shell.py). The previous substring rules called
+    any compound command containing cat/head/grep a read or search."""
     c = command.strip().lower()
     if not c:
         return "other"
     if any(k in c for k in TEST_MARKERS) or ("python" in c and "test" in c):
         return "test"
-    first = c.split()[0]
-    if first in ("grep", "rg", "find", "locate", "ls", "ack", "ag") or any(
-        k in c for k in SEARCH_MARKERS
-    ):
-        return "search"
-    if first in ("cat", "head", "tail", "less", "more") or any(
-        k in c for k in READ_MARKERS
-    ):
-        return "read"
-    return "run"
+    return shell_event_type(command)[0]
 
 
 def classify_str_replace_editor(subcommand: str) -> str:
