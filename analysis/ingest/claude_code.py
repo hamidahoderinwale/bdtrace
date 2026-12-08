@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 from typing import Iterator
 
+from analysis.ingest.shell import event_type as shell_event_type
+
 MAX_FIELD_CHARS = 2000  # per content field; head of the text is the searchable part
 
 TOOL_TO_EVENT_TYPE = {
@@ -88,10 +90,18 @@ def _tool_event(name: str, tool_input: dict, timestamp, cwd) -> dict:
     elif event_type == "run":
         command = str(tool_input.get("command") or "")
         details["command"] = _truncate(command)
+        # A Bash call can read, write and search files as well as run code; label it by what it mainly did and keep
+        # the full label set and the touched paths (multi-label shell parser, analysis/ingest/shell.py).
+        event_type, shell_info = shell_event_type(command)
+        details["shell"] = shell_info
         if tool_input.get("description"):
             details["description"] = _truncate(str(tool_input["description"]))
         if _TEST_COMMAND_RE.search(command):
             event_type = "test"
+        elif event_type == "edit" and shell_info["writes"]:
+            details["file_path"] = shell_info["writes"][0]
+        elif event_type == "read" and shell_info["reads"]:
+            details["file_path"] = shell_info["reads"][0]
     else:
         details["input"] = _truncate(json.dumps(tool_input, default=str))
 

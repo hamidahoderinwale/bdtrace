@@ -93,7 +93,7 @@ def test_prompts(session_file):
 def test_event_taxonomy(session_file):
     trace = parse_session_file(session_file)
     assert [e["type"] for e in trace["events"]] == [
-        "prompt", "prompt", "read", "search", "edit", "edit", "run", "test", "other",
+        "prompt", "prompt", "read", "search", "edit", "edit", "search", "test", "other",  # `ls -la` lists: search
     ]
 
 
@@ -113,11 +113,12 @@ def test_truncation(session_file):
 
 def test_run_vs_test(session_file):
     trace = parse_session_file(session_file)
-    runs = [e for e in trace["events"] if e["type"] in ("run", "test")]
-    assert runs[0]["type"] == "run"
-    assert runs[0]["details"]["command"] == "ls -la"
-    assert runs[1]["type"] == "test"
-    assert "pytest" in runs[1]["details"]["command"]
+    bash = [e for e in trace["events"] if e["details"].get("tool") == "Bash"]
+    assert bash[0]["type"] == "search"  # `ls -la` is a listing (multi-label shell parser)
+    assert bash[0]["details"]["command"] == "ls -la"
+    assert bash[0]["details"]["shell"]["labels"] == ["searches"]
+    assert bash[1]["type"] == "test"
+    assert "pytest" in bash[1]["details"]["command"]
 
 
 def test_unknown_tool_is_other(session_file):
