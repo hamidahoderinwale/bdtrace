@@ -2,12 +2,17 @@
 Parse a local Claude Code session store into standardized trace records.
 
 Sessions live at ~/.claude/projects/<workspace-slug>/<session-uuid>.jsonl, one JSON
-object per line. User turns become "prompt" events; assistant tool_use blocks map onto
+object per line. User turns become "prompt" events; assistant text goes to a separate
+"replies" list, so the event taxonomy is unchanged; assistant tool_use blocks map onto
 the event taxonomy (prompt, edit, read, search, run, test, other). Output records match
 the shape of output/resolved_traces_lite_full.jsonl rows:
 
     {"instance_id": "claude-<sessionId>", "repo": None, "base_commit": None,
-     "events": [{"type": ..., "details": {...}, "timestamp": ...}], "prompts": [...]}
+     "events": [{"type": ..., "details": {...}, "timestamp": ...}], "prompts": [...],
+     "replies": [{"text": ..., "chars": ..., "timestamp": ..., "after_event": ...}]}
+
+A reply's after_event is the count of events before it, so a reader can place what the agent
+said between the prompt and the actions it caused; chars is the full length before truncation.
 """
 
 import argparse
@@ -115,6 +120,7 @@ def parse_session_file(path: Path) -> dict | None:
     cwd = None
     events = []
     prompts = []
+    replies = []
 
     with open(path, encoding="utf-8") as fh:
         for line in fh:
@@ -151,6 +157,12 @@ def parse_session_file(path: Path) -> dict | None:
                 if not isinstance(content, list):
                     continue
                 for block in content:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        text = (block.get("text") or "").strip()
+                        if text:
+                            replies.append({"text": _truncate(text), "chars": len(text),
+                                            "timestamp": timestamp, "after_event": len(events)})
+                        continue
                     if not isinstance(block, dict) or block.get("type") != "tool_use":
                         continue
                     name = block.get("name") or ""
@@ -169,6 +181,7 @@ def parse_session_file(path: Path) -> dict | None:
         "cwd": cwd,
         "events": events,
         "prompts": prompts,
+        "replies": replies,
     }
 
 

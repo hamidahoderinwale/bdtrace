@@ -143,3 +143,14 @@ def test_records_are_json_serializable(session_file):
     trace = parse_session_file(session_file)
     round_tripped = json.loads(json.dumps(trace))
     assert round_tripped["events"] == trace["events"]
+
+
+def test_replies_kept_apart_from_events(session_file):
+    trace = parse_session_file(session_file)
+    assert trace["replies"] == [{
+        "text": "Looking at the file.",
+        "chars": len("Looking at the file."),
+        "timestamp": "2026-09-01T10:00:00.000Z",
+        "after_event": 2,
+    }]
+    assert "reply" not in {e["type"] for e in trace["events"]}
