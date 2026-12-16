@@ -41,6 +41,7 @@ research/results/
 research/cache/
 research/data/*.json
 research/data/*.pkl
+analysis/output/
 
 # Temporary files
 *.tmp
