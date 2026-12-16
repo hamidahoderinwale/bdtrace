@@ -16,6 +16,46 @@ Behavioral observation of fix procedures from LLM agent traces on SWE-bench, wit
 
 See [findings.md](findings.md) for the full record with methodology, decision traces, and literature anchors.
 
+<details>
+<summary><b>Anatomy of one rollout</b> — raw trace → canonical fingerprint (SWE-agent-LM-32B on <code>astropy__astropy-12907</code>)</summary>
+
+```jsonc
+// distillation_run/child_traj/astropy__astropy-12907.traj — steps 0 and 5 of 34
+{
+  "thought": "I'll help you implement the necessary changes to fix the issue with
+              the `separability_matrix` function for nested CompoundModels. ...",
+  "action":  "find /testbed -type f -name '*.py' | grep -E 'separable|modeling' | sort",
+  "observation": "/testbed/astropy/modeling/__init__.py\n/testbed/astropy/modeling/bounding_box.py\n..."
+}
+{
+  "thought": "Let's continue looking at the CompoundModel class:",
+  "action":  "str_replace_editor view /testbed/astropy/modeling/core.py --view_range 2950 3000",
+  "observation": "Here's the result of running `cat -n` on /testbed/astropy/modeling/core.py: ..."
+}
+// episode metadata
+{
+  "exit_status": "submitted",
+  "submission": "diff --git a/astropy/modeling/separable.py ... (+42 lines)",
+  "model_stats": { "instance_cost": 0.56, "tokens_sent": 192220, "api_calls": 34 }
+}
+```
+
+Canonicalization maps the 34 steps onto the shared action alphabet:
+
+```json
+{"trace_id": "astropy__astropy-12907", "role": "child", "outcome": "unresolved",
+ "canonical": ["search_repo","read_file","read_file","other","read_file","read_file",
+               "other","read_file","read_file","other","read_file","read_file","read_file",
+               "read_file","read_file","read_file","create_file","other","edit","other",
+               "other","other","read_file","read_file","edit","read_file","read_file",
+               "edit","other","create_file","other","edit","other","submit"],
+ "native":    ["FIND_FILE","OPEN_SRC_PY","OPEN_SRC_PY","SHELL_GREP","OPEN_SRC_PY", "..."]}
+```
+
+The agent submitted a failing patch: `exit_status` says submitted, the grade says unresolved. Only repeated rollouts show how often that flips. The sixteen reads before the first edit are the distilled-student profile the entropy analysis quantifies.
+
+</details>
+
 ## Setup
 
 ```bash
