@@ -84,3 +84,6 @@ echo "  git diff companion/src"
 echo "  git add companion/src"
 echo "  git commit -m 'refactor: remove excessive logging and simplify error handling'"
 
+
+
+

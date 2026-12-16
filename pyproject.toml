@@ -24,3 +24,6 @@ indent-style = "space"
 line-length = 120
 target-version = ['py311']
 
+
+
+

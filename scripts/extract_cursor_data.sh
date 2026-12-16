@@ -67,3 +67,5 @@ echo "  1. Parse raw files: python scripts/parse_to_traces.py --input $OUTPUT_DI
 echo "  2. Convert to JSONL: python scripts/convert_format.py --input traces.json --output traces.jsonl"
 echo "  3. Convert to Parquet: python scripts/convert_format.py --input traces.jsonl --output traces.parquet"
 
+
+

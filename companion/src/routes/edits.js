@@ -1,6 +1,6 @@
 /**
- * Rung 2 API Routes
- * Endpoints for statement-level (semantic edit scripts) data
+ * Edits export routes (privacy tier: edits, ~11× compression)
+ * Use /api/views/* for insight-oriented queries.
  */
 
 function createRung2Routes(deps) {

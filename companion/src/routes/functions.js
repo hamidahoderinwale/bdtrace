@@ -1,6 +1,6 @@
 /**
- * Rung 3 API Routes
- * Endpoints for function-level representation data
+ * Functions export routes (privacy tier: functions, ~39× compression)
+ * Use /api/views/* for insight-oriented queries.
  */
 
 function createRung3Routes(deps) {

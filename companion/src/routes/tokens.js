@@ -1,6 +1,6 @@
 /**
- * Rung 1 API Routes
- * Endpoints for token-level abstraction data
+ * Token export routes (privacy tier: tokens, ~10× compression)
+ * Use /api/views/* for insight-oriented queries.
  */
 
 function createRung1Routes(deps) {
